@@ -94,6 +94,32 @@ model Parcel {
   @@map("parcels")
 }
 
+/// A spreadsheet of track numbers uploaded on the Operations page. Kept so the
+/// operator can change the status of the whole list without re-uploading it.
+model TrackImport {
+  id              String        @id @default(uuid()) @db.Uuid
+  fileName        String        @map("file_name") @db.VarChar(255)
+  trackNumbers    Json          @map("track_numbers") @db.JsonB
+  trackCount      Int           @map("track_count")
+  /// Last status applied to the whole list; null = only saved.
+  status          ParcelStatus?
+  statusAppliedAt DateTime?     @map("status_applied_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  @@index([createdAt])
+  @@map("track_imports")
+}
+
+/// Settings edited in the CRM (pricing and similar), one JSON value per key.
+model AppSetting {
+  key       String   @id @db.VarChar(64)
+  value     Json     @db.JsonB
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
+
 model Record {
   id           String        @id @default(uuid()) @db.Uuid
   clientCode   BigInt        @map("client_code")

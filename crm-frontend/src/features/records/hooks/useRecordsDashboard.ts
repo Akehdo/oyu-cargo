@@ -14,13 +14,25 @@ import {
   updateRecordRequest,
 } from "../api/recordsApi";
 import { parseRecordTracks } from "../lib/trackNumbers";
-import { calculateTotalPrice, totalPriceToUnitPrice } from "../lib/recordForm";
+import {
+  calculateTotalPrice,
+  roundMoney,
+  totalPriceToUnitPrice,
+} from "../lib/recordForm";
+import {
+  defaultPricing,
+  getPricingRequest,
+  packageOptionsFor,
+  packagePricesFor,
+} from "../../settings/pricing";
+import type { PricingSettings } from "../../settings/pricing";
 import type {
   CreateRecordDraft,
   CreateRecordPayload,
   ListMeta,
   PaymentDraft,
   PaymentFilter,
+  PackagePrices,
   PackageType,
   RecordEntity,
   RecordPayment,
@@ -32,7 +44,6 @@ import {
   initialPaymentDraft,
   initialRecordDraft,
   initialUpdateRecordDraft,
-  packagePrices,
 } from "../types";
 
 export type RecordSavingState = "" | "create" | "update" | "delete";
@@ -72,6 +83,12 @@ export function useRecordsDashboard() {
   const [dailyTracksLoading, setDailyTracksLoading] = useState(false);
   const [dailyTracksError, setDailyTracksError] = useState("");
   const selection = useRef(0);
+  const [pricing, setPricing] = useState<PricingSettings>(defaultPricing);
+  const packagePrices = packagePricesFor(pricing);
+  const freshCreateDraft = (): CreateRecordDraft => ({
+    ...initialRecordDraft,
+    price: String(pricing.unit_price),
+  });
   const normalizedCreateDraft = normalizeCreateRecordDraft(createDraft);
   const normalizedUpdateDraft = normalizeUpdateRecordDraft(updateDraft);
 
@@ -82,6 +99,27 @@ export function useRecordsDashboard() {
         : { ...current, price: initialRecordDraft.price },
     );
   }, [setCreateDraft]);
+
+  // The default price per kg is a CRM setting; an untouched form follows it.
+  useEffect(() => {
+    let active = true;
+    getPricingRequest(api)
+      .then((loaded) => {
+        if (!active) return;
+        setPricing(loaded);
+        setCreateDraft((current) =>
+          isUntouchedCreateDraft(current)
+            ? { ...current, price: String(loaded.unit_price) }
+            : current,
+        );
+      })
+      .catch(() => {
+        // The form keeps working with the default prices.
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, setCreateDraft]);
 
   const changeCreateDraft = (patch: Partial<CreateRecordDraft>) => {
     setCreateDraft((current) => ({
@@ -157,7 +195,7 @@ export function useRecordsDashboard() {
   const createRecord = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
 
-    const result = buildCreatePayload(normalizedCreateDraft);
+    const result = buildCreatePayload(normalizedCreateDraft, packagePrices);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -173,7 +211,7 @@ export function useRecordsDashboard() {
         ...(confirmed && { confirm_track_reassignment: true }),
       }));
       if (!record) return;
-      setCreateDraft(initialRecordDraft);
+      setCreateDraft(freshCreateDraft());
       setNotice(`Запись создана: ${record.id}`);
       if (page === 1) {
         await loadRecords();
@@ -196,7 +234,7 @@ export function useRecordsDashboard() {
       return;
     }
 
-    const result = buildUpdatePayload(normalizedUpdateDraft);
+    const result = buildUpdatePayload(normalizedUpdateDraft, packagePrices);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -328,7 +366,18 @@ export function useRecordsDashboard() {
     updateDraft: normalizedUpdateDraft,
     updateRecord,
     openDailyTracks,
+    packageOptions: packageOptionsFor(pricing),
+    packagePrices,
   };
+}
+
+function isUntouchedCreateDraft(draft: CreateRecordDraft): boolean {
+  return (
+    !draft.clientCode?.trim() &&
+    !draft.weight?.trim() &&
+    !draft.trackNumbers?.trim() &&
+    !hasPaymentValues(draft.payments)
+  );
 }
 
 function normalizeCreateRecordDraft(
@@ -401,6 +450,7 @@ function hasPaymentValues(payments?: Partial<PaymentDraft>): boolean {
 
 function buildCreatePayload(
   draft: CreateRecordDraft,
+  packagePrices: PackagePrices,
 ): PayloadResult<CreateRecordPayload> {
   const clientCode = Number(draft.clientCode);
   const weight = parseDecimalInput(draft.weight);
@@ -434,7 +484,7 @@ function buildCreatePayload(
   }
 
   if (!payments) {
-    return { ok: false, error: "Укажите сумму оплаты с точностью до двух знаков после запятой." };
+    return { ok: false, error: "Укажите сумму оплаты числом." };
   }
   if (payments.length === 0) {
     return { ok: false, error: "Укажите хотя бы одну оплату." };
@@ -462,6 +512,7 @@ function buildCreatePayload(
 
 function buildUpdatePayload(
   draft: UpdateRecordDraft,
+  packagePrices: PackagePrices,
 ): PayloadResult<UpdateRecordPayload> {
   const original = draft.original;
   if (!original?.updated_at || original.id !== draft.id.trim()) {
@@ -539,7 +590,12 @@ function buildUpdatePayload(
   if (paymentsChanged || changes.price !== undefined) {
     const payments = buildPaymentsPayload(draft.payments);
     if (!payments) {
-      return { ok: false, error: "Укажите сумму оплаты с точностью до двух знаков после запятой." };
+      return { ok: false, error: "Укажите сумму оплаты числом." };
+    }
+    // Payments are whole tenge, so an older total with tiyn is rounded too.
+    const price = changes.price ?? original.price;
+    if (!Number.isInteger(price)) {
+      changes.price = roundMoney(price);
     }
     if (payments.length === 0 || !isSameAmount(paymentsTotal(payments), changes.price ?? original.price)) {
       return {
@@ -548,7 +604,7 @@ function buildUpdatePayload(
       };
     }
 
-    if (paymentsChanged) {
+    if (paymentsChanged || !samePayments(payments, buildPaymentsPayload(initialPayments))) {
       changes.payments = payments;
     }
   }
@@ -587,15 +643,31 @@ async function withOwnerConfirmation(
 function buildPaymentsPayload(payments: PaymentDraft): RecordPayment[] | null {
   const entries: RecordPayment[] = [];
   for (const [paymentType, value] of Object.entries(payments)) {
-    const amount = parseDecimalInput(value.trim() || "0");
-    if (!Number.isFinite(amount) || amount < 0 || amount !== Number(amount.toFixed(2))) {
+    const parsed = parseDecimalInput(value.trim() || "0");
+    if (!Number.isFinite(parsed) || parsed < 0) {
       return null;
     }
+    const amount = roundMoney(parsed);
     if (amount > 0) {
       entries.push({ amount, payment_type: paymentType as RecordPayment["payment_type"] });
     }
   }
   return entries;
+}
+
+function samePayments(
+  left: RecordPayment[],
+  right: RecordPayment[] | null,
+): boolean {
+  return (
+    right !== null &&
+    left.length === right.length &&
+    left.every(
+      (payment, index) =>
+        payment.payment_type === right[index].payment_type &&
+        isSameAmount(payment.amount, right[index].amount),
+    )
+  );
 }
 
 function paymentsTotal(payments: RecordPayment[]): number {

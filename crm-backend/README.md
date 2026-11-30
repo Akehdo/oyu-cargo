@@ -253,6 +253,8 @@ GET /parcels?page=1&limit=20&status=added
 GET /parcels/:track_number
 POST /parcels
 PUT /parcels/status
+GET|POST /track-imports, GET|DELETE /track-imports/:id, PUT /track-imports/:id/status
+GET|PUT /settings/pricing
 POST /records
 PATCH /records/:id
 GET /records/:id

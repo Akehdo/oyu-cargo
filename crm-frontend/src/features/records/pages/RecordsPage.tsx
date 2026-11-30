@@ -61,12 +61,16 @@ export function RecordsPage({
       <section className="two-column-grid">
         <CreateRecordPanel
           draft={records.createDraft}
+          packageOptions={records.packageOptions}
+          packagePrices={records.packagePrices}
           saving={records.saving === "create"}
           onDraftChange={records.changeCreateDraft}
           onSubmit={records.createRecord}
         />
         <UpdateRecordPanel
           draft={records.updateDraft}
+          packageOptions={records.packageOptions}
+          packagePrices={records.packagePrices}
           saving={records.saving === "update"}
           onDraftChange={records.changeUpdateDraft}
           onReload={records.reloadRecord}

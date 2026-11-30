@@ -1,3 +1,5 @@
+import { defaultPricing } from "../settings/pricing";
+
 export type PaymentType = "kaspiQR" | "card" | "cash";
 export type PaymentFilter = PaymentType | "all";
 export type PaymentDraft = Record<PaymentType, string>;
@@ -81,26 +83,11 @@ export const paymentTypes = Object.entries(paymentTypeLabels).map(
   }),
 );
 
-export const packageTypeLabels: Record<PackageType, string> = {
-  none: "Без пакета",
-  large: "Большой — 50",
-  medium: "Средний — 40",
-  small: "Маленький — 30",
-};
+/** Package prices come from the CRM settings (Настройки). */
+export { packageNames as packageTypeLabels } from "../settings/pricing";
 
-export const packagePrices: Record<PackageType, number> = {
-  none: 0,
-  large: 50,
-  medium: 40,
-  small: 30,
-};
-
-export const packageTypes = Object.entries(packageTypeLabels).map(
-  ([value, label]) => ({
-    value: value as PackageType,
-    label,
-  }),
-);
+export type PackagePrices = Record<PackageType, number>;
+export type PackageOption = { value: PackageType; label: string };
 
 export const initialPaymentDraft: PaymentDraft = {
   kaspiQR: "",
@@ -112,7 +99,7 @@ export const initialRecordDraft: CreateRecordDraft = {
   clientCode: "",
   trackNumbers: "",
   weight: "",
-  price: "1950",
+  price: String(defaultPricing.unit_price),
   packageType: "none",
   payments: initialPaymentDraft,
 };

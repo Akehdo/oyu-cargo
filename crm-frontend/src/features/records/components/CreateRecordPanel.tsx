@@ -9,14 +9,16 @@ import {
 } from "../lib/recordForm";
 import {
   CreateRecordDraft,
-  packagePrices,
-  packageTypes,
+  PackageOption,
+  PackagePrices,
   paymentTypes,
 } from "../types";
 import { RecordUnitPriceInput } from "./RecordUnitPriceInput";
 
 type CreateRecordPanelProps = {
   draft: CreateRecordDraft;
+  packageOptions: PackageOption[];
+  packagePrices: PackagePrices;
   saving: boolean;
   onDraftChange: (patch: Partial<CreateRecordDraft>) => void;
   onSubmit: (event?: FormEvent<HTMLFormElement>) => Promise<void>;
@@ -24,6 +26,8 @@ type CreateRecordPanelProps = {
 
 export function CreateRecordPanel({
   draft,
+  packageOptions,
+  packagePrices,
   saving,
   onDraftChange,
   onSubmit,
@@ -84,7 +88,7 @@ export function CreateRecordPanel({
                 })
               }
             >
-              {packageTypes.map((packageType) => (
+              {packageOptions.map((packageType) => (
                 <option key={packageType.value} value={packageType.value}>
                   {packageType.label}
                 </option>
@@ -108,7 +112,7 @@ export function CreateRecordPanel({
                   {...enterNavigation<HTMLInputElement>(
                     4 + paymentTypes.indexOf(paymentType),
                   )}
-                  inputMode="decimal"
+                  inputMode="numeric"
                   type="text"
                   value={draft.payments[paymentType.value]}
                   onChange={(event) =>

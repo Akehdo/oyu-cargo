@@ -1705,3 +1705,109 @@ th {
     width: 100%;
   }
 }
+
+/* Settings */
+.settings-form {
+  gap: 12px;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.settings-actions .primary-button {
+  width: auto;
+  min-width: 220px;
+}
+
+/* Track imports from Excel */
+.file-picker {
+  position: relative;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.file-picker:hover,
+.file-picker:focus-within {
+  border-color: var(--text);
+}
+
+.file-picker input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.track-import-preview {
+  display: grid;
+  gap: 12px;
+}
+
+.track-import-file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.track-import-file strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-import-sample {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.track-imports-table {
+  min-width: 900px;
+}
+
+.track-import-name {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-import-apply,
+.track-import-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.track-import-apply select {
+  min-width: 140px;
+}
+
+.track-imports-table .actions-cell {
+  width: auto;
+}
+
+.track-import-tracks td {
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .settings-actions .primary-button {
+    width: 100%;
+  }
+}

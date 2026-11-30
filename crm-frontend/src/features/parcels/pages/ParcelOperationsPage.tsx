@@ -1,6 +1,6 @@
 import { CreateParcelsPanel } from "../components/CreateParcelsPanel";
 import { ParcelMessages } from "../components/ParcelMessages";
-import { ParcelMetrics } from "../components/ParcelMetrics";
+import { TrackImportsSection } from "../components/TrackImportsSection";
 import { UpdateStatusPanel } from "../components/UpdateStatusPanel";
 import { useParcelsDashboard } from "../hooks/useParcelsDashboard";
 
@@ -34,6 +34,8 @@ export function ParcelOperationsPage(): JSX.Element {
       </section>
 
       <ParcelMessages error={parcels.error} notice={parcels.notice} />
+
+      <TrackImportsSection />
     </main>
   );
 }

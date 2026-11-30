@@ -24,9 +24,13 @@ export function calculateTotalPrice(
     return null;
   }
 
-  return (
-    Math.round((weight * unitPrice + packagePrice + Number.EPSILON) * 100) / 100
-  );
+  return roundMoney(weight * unitPrice + packagePrice);
+}
+
+/** Issuance totals and payments are whole tenge: 2945.5 -> 2946. Rounding to
+ * cents first keeps float noise (322.4999999) from rounding the wrong way. */
+export function roundMoney(value: number): number {
+  return Math.round(Math.round(value * 100) / 100);
 }
 
 export function formatRecordPrice(value: number | null): string {
@@ -99,5 +103,17 @@ export function totalPriceToUnitPrice(
     return String(totalPrice);
   }
 
-  return String(Number(((totalPrice - packagePrice) / weight).toFixed(6)));
+  const exact = (totalPrice - packagePrice) / weight;
+  // Totals are rounded, so prefer the round price that gives the same total.
+  for (const step of [50, 1]) {
+    const candidate = Math.round(exact / step) * step;
+    if (
+      candidate > 0 &&
+      roundMoney(weight * candidate + packagePrice) === totalPrice
+    ) {
+      return String(candidate);
+    }
+  }
+
+  return String(Number(exact.toFixed(6)));
 }

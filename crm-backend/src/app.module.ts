@@ -15,6 +15,7 @@ import { TelegramModule } from "./telegram/telegram.module";
 import { ReportsModule } from "./modules/reports/reports.module";
 import { ClientsModule } from "./modules/clients/clients.module";
 import { ClientTelegramModule } from "./modules/client-telegram/client-telegram.module";
+import { SettingsModule } from "./modules/settings/settings.module";
 
 @Module({
   controllers: [HealthController],
@@ -35,6 +36,7 @@ import { ClientTelegramModule } from "./modules/client-telegram/client-telegram.
     ReportsModule,
     ClientsModule,
     ClientTelegramModule,
+    SettingsModule,
   ],
 })
 export class AppModule {}

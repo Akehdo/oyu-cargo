@@ -8,8 +8,8 @@ import {
   useEnterNavigation,
 } from "../lib/recordForm";
 import {
-  packagePrices,
-  packageTypes,
+  PackageOption,
+  PackagePrices,
   paymentTypes,
   UpdateRecordDraft,
 } from "../types";
@@ -17,6 +17,8 @@ import { RecordUnitPriceInput } from "./RecordUnitPriceInput";
 
 type UpdateRecordPanelProps = {
   draft: UpdateRecordDraft;
+  packageOptions: PackageOption[];
+  packagePrices: PackagePrices;
   saving: boolean;
   onDraftChange: (patch: Partial<UpdateRecordDraft>) => void;
   onReload: () => Promise<void>;
@@ -25,6 +27,8 @@ type UpdateRecordPanelProps = {
 
 export function UpdateRecordPanel({
   draft,
+  packageOptions,
+  packagePrices,
   saving,
   onDraftChange,
   onReload,
@@ -107,7 +111,7 @@ export function UpdateRecordPanel({
                   }
                 >
                   <option value="">Не менять</option>
-                  {packageTypes.map((packageType) => (
+                  {packageOptions.map((packageType) => (
                     <option key={packageType.value} value={packageType.value}>
                       {packageType.label}
                     </option>
@@ -131,7 +135,7 @@ export function UpdateRecordPanel({
                       {...enterNavigation<HTMLInputElement>(
                         5 + paymentTypes.indexOf(paymentType),
                       )}
-                      inputMode="decimal"
+                      inputMode="numeric"
                       type="text"
                       value={draft.payments[paymentType.value]}
                       onChange={(event) =>
