@@ -17,6 +17,12 @@ import { TokenPair } from "../auth/types/auth-types";
 import { CLIENT_CODE_MAX, CLIENT_CODE_MIN } from "./client-code";
 import { RegisterClientDto } from "./dto/client-auth.dto";
 import { linkPastIssuances } from "./issuance-tracks";
+import {
+  ensureOldCodeBelongsToPhone,
+  findUnclaimedOldUser,
+  isOldUserCode,
+  maskCode,
+} from "./old-users/old-users";
 
 /** Bump when the cargo terms text in crm-client/src/config/content.ts changes. */
 export const CLIENT_TERMS_VERSION = "2026-11-18";
@@ -31,6 +37,38 @@ export class ClientAccountsService {
     private readonly auth: AuthService,
     private readonly config: ConfigService,
   ) {}
+
+  /**
+   * Before signup: is the phone registered, and does the old base hold a code
+   * for it. Only a masked code is returned, so the form can offer to keep it.
+   */
+  async lookup(rawPhone: string): Promise<{
+    registered: boolean;
+    old_code: { hint: string } | null;
+  }> {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) {
+      throw new BadRequestException(
+        "Введите действительный мобильный номер Казахстана.",
+      );
+    }
+    const [user, oldUser] = await Promise.all([
+      this.prisma.user.findUnique({ select: { id: true }, where: { phone } }),
+      findUnclaimedOldUser(this.prisma, phone),
+    ]);
+    const code = oldUser?.code ?? null;
+    const codeFree =
+      code !== null &&
+      !(await this.prisma.clientProfile.findUnique({
+        select: { userId: true },
+        where: { code },
+      }));
+
+    return {
+      old_code: !user && code !== null && codeFree ? { hint: maskCode(code) } : null,
+      registered: Boolean(user),
+    };
+  }
 
   async register(
     dto: RegisterClientDto,
@@ -53,9 +91,25 @@ export class ClientAccountsService {
     const email = normalizeEmail(dto.email);
     await this.ensureContactsAreFree(email, phone);
     const passwordHash = await bcrypt.hash(dto.password, 10);
-    const existingCode = dto.existing_code;
+    const oldUser = await findUnclaimedOldUser(this.prisma, phone);
+    let existingCode = dto.existing_code;
+    if (dto.keep_old_code) {
+      if (!oldUser?.code) {
+        const message = "Прежний код по этому номеру не найден. Выберите новый код.";
+        throw new BadRequestException({
+          statusCode: 400,
+          error: { code: "OLD_CODE_NOT_FOUND", message },
+          message,
+        });
+      }
+      if (existingCode !== undefined && existingCode !== oldUser.code) {
+        throw new BadRequestException("Укажите либо прежний код, либо другой код.");
+      }
+      existingCode = oldUser.code;
+    }
     if (existingCode !== undefined) {
       await this.ensureCodeIsFree(existingCode);
+      await ensureOldCodeBelongsToPhone(this.prisma, existingCode, phone);
     }
 
     // Retry when two registrations race for the same random code.
@@ -87,6 +141,13 @@ export class ClientAccountsService {
             });
             if (existingCode !== undefined) {
               await linkPastIssuances(tx, created.id, existingCode);
+            }
+            // The client from the old base has signed up (with either code).
+            if (oldUser) {
+              await tx.oldUser.updateMany({
+                data: { registeredAt: new Date(), registeredUserId: created.id },
+                where: { id: oldUser.id, registeredUserId: null },
+              });
             }
             return created;
           },
@@ -173,11 +234,11 @@ export class ClientAccountsService {
     }
   }
 
-  /** Random 5-digit code not used by another client or by past CRM issuances. */
+  /** Random 5-digit code not used by a client, past CRM issuances or the old base. */
   private async pickFreeCode(): Promise<number> {
     for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
       const code = randomInt(CLIENT_CODE_MIN, CLIENT_CODE_MAX + 1);
-      const [profile, record] = await Promise.all([
+      const [profile, record, oldCode] = await Promise.all([
         this.prisma.clientProfile.findUnique({
           select: { userId: true },
           where: { code },
@@ -186,9 +247,10 @@ export class ClientAccountsService {
           select: { id: true },
           where: { clientCode: BigInt(code) },
         }),
+        isOldUserCode(this.prisma, code),
       ]);
 
-      if (!profile && !record) {
+      if (!profile && !record && !oldCode) {
         return code;
       }
     }

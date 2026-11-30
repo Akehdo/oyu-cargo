@@ -162,6 +162,8 @@ describe("Registration with an existing personal code", () => {
       clientProfile: {
         findUnique: () => Promise.resolve(options.codeTaken ? { userId: "other" } : null),
       },
+      // Nobody from the old client base.
+      oldUser: { findUnique: () => Promise.resolve(null) },
     };
     const auth = {
       issueTokens: () => Promise.resolve({ access_token: "a", refresh_token: "r" }),

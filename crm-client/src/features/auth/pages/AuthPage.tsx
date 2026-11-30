@@ -7,10 +7,10 @@ import {
   MapPin,
   Truck,
 } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { brand, hasConfirmedWarehouse, tariffs } from "../../../config/content";
 import { Logo } from "../../../shared/components/Logo";
-import { ApiError, errorText } from "../../../shared/api/http";
+import { ApiError, errorText, request } from "../../../shared/api/http";
 import { formatCompletedPhone, isPhoneInput, normalizePhoneInput } from "../../../shared/utils/format";
 import { TermsModal } from "../components/TermsModal";
 import { useAuth } from "../context/AuthContext";
@@ -22,6 +22,44 @@ const MIN_PASSWORD_LENGTH = 6;
 const CLIENT_CODE_PATTERN = /^[1-9]\d{4}$/;
 
 type CodeMode = "new" | "existing";
+
+/** What the platform knows about a phone before signup. */
+type PhoneLookup = {
+  phone: string;
+  registered: boolean;
+  /** Masked code from the old client base, e.g. "11•••". */
+  oldCodeHint: string | null;
+};
+
+/** Ask once per complete number whether the old client base has a code for it. */
+function usePhoneLookup(phone: string | null): PhoneLookup | null {
+  const [lookup, setLookup] = useState<PhoneLookup | null>(null);
+
+  useEffect(() => {
+    if (!phone) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      request<{ registered: boolean; old_code: { hint: string } | null }>("/client/auth/lookup", {
+        method: "POST",
+        body: { phone },
+      })
+        .then((result) => {
+          if (active) {
+            setLookup({ phone, registered: result.registered, oldCodeHint: result.old_code?.hint ?? null });
+          }
+        })
+        .catch(() => {
+          // Without the answer the form works as before: new or typed code.
+        });
+    }, 400);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [phone]);
+
+  return lookup?.phone === phone ? lookup : null;
+}
 
 export function AuthPage({
   mode,
@@ -253,6 +291,9 @@ function RegisterForm({ onSwitch }: { onSwitch: () => void }): JSX.Element {
   const [passwordRepeat, setPasswordRepeat] = useState("");
   const [codeMode, setCodeMode] = useState<CodeMode>("new");
   const [existingCode, setExistingCode] = useState("");
+  const [keepOldCode, setKeepOldCode] = useState(true);
+  const lookup = usePhoneLookup(normalizePhoneInput(phone));
+  const oldCodeHint = lookup?.oldCodeHint ?? null;
   const [accepted, setAccepted] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [error, setError] = useState("");
@@ -276,7 +317,7 @@ function RegisterForm({ onSwitch }: { onSwitch: () => void }): JSX.Element {
       return;
     }
     const code = existingCode.trim();
-    if (codeMode === "existing" && !CLIENT_CODE_PATTERN.test(code)) {
+    if (!oldCodeHint && codeMode === "existing" && !CLIENT_CODE_PATTERN.test(code)) {
       setError("Личный код состоит из 5 цифр, например 12345.");
       return;
     }
@@ -300,12 +341,20 @@ function RegisterForm({ onSwitch }: { onSwitch: () => void }): JSX.Element {
         email: email.trim(),
         phone: normalizedPhone,
         password,
-        existingCode: codeMode === "existing" ? Number(code) : undefined,
+        ...(oldCodeHint
+          ? { keepOldCode }
+          : { existingCode: codeMode === "existing" ? Number(code) : undefined }),
       });
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === "TERMS_VERSION_MISMATCH") {
         setAccepted(false);
         setError("Условия изменились. Обновите страницу, прочитайте новую редакцию и подтвердите согласие.");
+        setBusy(false);
+        return;
+      }
+      if (caught instanceof ApiError && caught.code === "OLD_CODE_NOT_FOUND") {
+        setKeepOldCode(false);
+        setError("Прежний код по этому номеру уже недоступен. Получите новый код или напишите нам в WhatsApp.");
         setBusy(false);
         return;
       }
@@ -339,6 +388,14 @@ function RegisterForm({ onSwitch }: { onSwitch: () => void }): JSX.Element {
         />
       </label>
       <PhoneField value={phone} onChange={setPhone} />
+      {lookup?.registered ? (
+        <p className="field-hint">
+          Этот номер уже зарегистрирован.{" "}
+          <button type="button" className="link-button" onClick={onSwitch}>
+            Войти
+          </button>
+        </p>
+      ) : null}
       <label>
         Email
         <input
@@ -351,6 +408,39 @@ function RegisterForm({ onSwitch }: { onSwitch: () => void }): JSX.Element {
           required
         />
       </label>
+      {oldCodeHint ? (
+        <fieldset className="code-choice">
+          <legend>Личный код</legend>
+          <p className="old-code-found">
+            Мы нашли вас в базе клиентов OYU Cargo. Ваш прежний код: <strong>{oldCodeHint}</strong>
+          </p>
+          <div className="segmented" role="radiogroup" aria-label="Личный код">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={keepOldCode}
+              className={keepOldCode ? "active" : ""}
+              onClick={() => setKeepOldCode(true)}
+            >
+              Оставить прежний код
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={!keepOldCode}
+              className={!keepOldCode ? "active" : ""}
+              onClick={() => setKeepOldCode(false)}
+            >
+              Получить новый
+            </button>
+          </div>
+          <p className="field-hint muted">
+            {keepOldCode
+              ? "Код останется прежним, прошлые выдачи по нему появятся в истории кабинета."
+              : "Выдадим новый код из 5 цифр. Прежний код больше использоваться не будет."}
+          </p>
+        </fieldset>
+      ) : (
       <fieldset className="code-choice">
         <legend>Личный код</legend>
         <div className="segmented" role="radiogroup" aria-label="Личный код">
@@ -398,6 +488,7 @@ function RegisterForm({ onSwitch }: { onSwitch: () => void }): JSX.Element {
           </p>
         )}
       </fieldset>
+      )}
       <PasswordField
         label={`Пароль (не менее ${MIN_PASSWORD_LENGTH} символов)`}
         value={password}
@@ -445,7 +536,9 @@ function RegisterForm({ onSwitch }: { onSwitch: () => void }): JSX.Element {
         disabled={busy || !accepted}
       >
         {busy ? <LoaderCircle className="spin" size={18} /> : null}
-        {codeMode === "existing" ? "Зарегистрироваться" : "Получить личный код"}
+        {(oldCodeHint ? keepOldCode : codeMode === "existing")
+          ? "Зарегистрироваться"
+          : "Получить личный код"}
       </button>
       <p className="form-footnote">
         Уже есть код?{" "}

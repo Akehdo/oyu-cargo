@@ -57,6 +57,7 @@ model User {
   clientProfile    ClientProfile?
   tracks           ClientTrack[]
   notifications    Notification[]
+  oldUser          OldUser?
 
   @@index([role])
   @@map("users")
@@ -109,6 +110,27 @@ model TrackImport {
 
   @@index([createdAt])
   @@map("track_imports")
+}
+
+/// A client from the base kept before the cabinet existed (imported from Excel).
+/// Their codes are never generated for new clients; signing up with the same
+/// phone offers to keep the old code and marks the row as registered.
+model OldUser {
+  id               String    @id @default(uuid()) @db.Uuid
+  code             Int?      @unique
+  /// Normalized +7XXXXXXXXXX.
+  phone            String    @unique @db.VarChar(20)
+  firstName        String    @map("first_name") @db.VarChar(100)
+  lastName         String    @map("last_name") @db.VarChar(100)
+  city             String?   @db.VarChar(100)
+  registeredUserId String?   @unique @map("registered_user_id") @db.Uuid
+  registeredAt     DateTime? @map("registered_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  registeredUser   User?     @relation(fields: [registeredUserId], references: [id], onDelete: SetNull)
+
+  @@index([registeredAt])
+  @@map("old_users")
 }
 
 /// Settings edited in the CRM (pricing and similar), one JSON value per key.

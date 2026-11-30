@@ -31,6 +31,7 @@ import {
   MarkNotificationsReadDto,
 } from "./dto/client-portal.dto";
 import { SearchClientsDto } from "./dto/search-clients.dto";
+import { LookupPhoneDto } from "./old-users/old-users.dto";
 
 /** Public client portal auth. Tokens carry role `user`. */
 @Controller("client/auth")
@@ -44,6 +45,13 @@ export class ClientAuthController {
   @HttpCode(HttpStatus.CREATED)
   register(@Body() dto: RegisterClientDto) {
     return this.accounts.register(dto);
+  }
+
+  /** Signup step: offers to keep the code of a client from the old base. */
+  @Post("lookup")
+  @HttpCode(HttpStatus.OK)
+  lookup(@Body() dto: LookupPhoneDto) {
+    return this.accounts.lookup(dto.phone);
   }
 
   @Post("login")

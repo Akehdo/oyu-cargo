@@ -265,7 +265,8 @@ GET /clients?q=
 GET /clients/by-code/:code
 GET /clients/by-track/:track_number
 POST /clients/:id/reset-password
-POST /client/auth/register | login | refresh | logout
+POST /client/auth/lookup | register | login | refresh | logout
+POST /old-users/import, GET /old-users?status=pending
 GET /client/me
 GET|POST /client/tracks, DELETE /client/tracks/:id
 GET /client/notifications, POST /client/notifications/read

@@ -45,6 +45,8 @@ export type RegisterPayload = {
   password: string;
   /** A code the client already had; omitted = the platform assigns a new one. */
   existingCode?: number;
+  /** The phone is in the old client base: true keeps the old code. */
+  keepOldCode?: boolean;
 };
 
 type AuthApiOptions = ApiRequestOptions & {
@@ -180,7 +182,7 @@ export function AuthProvider({ children }: PropsWithChildren): JSX.Element {
   );
 
   const register = useCallback(
-    async ({ name, email, phone, password, existingCode }: RegisterPayload) => {
+    async ({ name, email, phone, password, existingCode, keepOldCode }: RegisterPayload) => {
       const payload = await request<TokenPairResponse>(
         "/client/auth/register",
         {
@@ -193,6 +195,7 @@ export function AuthProvider({ children }: PropsWithChildren): JSX.Element {
             accept_terms: true,
             terms_version: terms.version,
             ...(existingCode === undefined ? {} : { existing_code: existingCode }),
+            ...(keepOldCode === undefined ? {} : { keep_old_code: keepOldCode }),
           },
         },
       );

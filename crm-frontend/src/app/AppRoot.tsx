@@ -8,6 +8,7 @@ import { CashPage } from "../features/cash/pages/CashPage";
 import { ClientsPage } from "../features/clients/pages/ClientsPage";
 import { ReportsPage } from "../features/reports/pages/ReportsPage";
 import { SettingsPage } from "../features/settings/SettingsPage";
+import { OldUsersPage } from "../features/old-users/OldUsersPage";
 import { SessionRestorePage } from "../features/session/pages/SessionRestorePage";
 import {
   AccessDeniedPage,
@@ -141,6 +142,8 @@ function renderWorkspaceModule(
       return <CashPage />;
     case "reports":
       return <ReportsPage />;
+    case "base":
+      return <OldUsersPage />;
     case "settings":
       return <SettingsPage />;
     case "search":

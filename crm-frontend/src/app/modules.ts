@@ -5,6 +5,7 @@ import {
   ReceiptText,
   Search,
   Settings,
+  UserPlus,
   Users,
   Wallet,
   LucideIcon,
@@ -18,6 +19,7 @@ export type WorkspaceModuleKey =
   | "cash"
   | "reports"
   | "search"
+  | "base"
   | "settings";
 
 export type WorkspaceModule = {
@@ -69,6 +71,12 @@ export const workspaceModules: WorkspaceModule[] = [
     label: "Поиск",
     description: "Трек-номер и выборка",
     icon: Search,
+  },
+  {
+    key: "base",
+    label: "Старая база",
+    description: "Перенос клиентов",
+    icon: UserPlus,
   },
   {
     key: "settings",

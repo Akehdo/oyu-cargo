@@ -12,6 +12,20 @@ Errors use the standard Nest shape: `{ "statusCode": 400, "message": "..." }`
 Client tokens are separate from CRM staff tokens: a client access token is rejected
 by CRM endpoints and a staff token is rejected by client endpoints.
 
+### `POST /client/auth/lookup`
+
+`{ "phone": "+7 701 555 01 02" }` → `200`:
+
+```json
+{ "registered": false, "old_code": { "hint": "54•••" } }
+```
+
+Call it when the phone in the signup form is complete. `registered: true` means the
+number already has an account (offer to sign in). `old_code` is not `null` when the
+number is in the old client base (`old_users`, uploaded by staff) with a free code:
+offer to keep it or get a new one, and send the choice as `keep_old_code`. Only the
+first two digits are returned. Rate-limited like login. `400` for an invalid number.
+
 ### `POST /client/auth/register`
 
 ```json
@@ -22,7 +36,8 @@ by CRM endpoints and a staff token is rejected by client endpoints.
   "password": "min 6 chars",
   "accept_terms": true,
   "terms_version": "2026-11-18",
-  "existing_code": 54321
+  "existing_code": 54321,
+  "keep_old_code": true
 }
 ```
 
@@ -36,6 +51,13 @@ by CRM endpoints and a staff token is rejected by client endpoints.
   Parcels staff issued to that code before signup are added to the client's archive
   (tracks another account holds are left alone). The profile gets `code_source = existing`,
   shown in the CRM card so staff can check the claim: the code itself is not verified.
+- `keep_old_code: true` assigns the old-base code of this phone (`code_source = existing`,
+  past issuances linked as above). Without an old-base code for the phone: `400` with
+  `error.code = OLD_CODE_NOT_FOUND`. `false` or omitted assigns a new random code.
+- Codes from the old base are reserved: random codes never use them, and an
+  `existing_code` that the old base lists under another phone returns `409`
+  `CLIENT_CODE_TAKEN`. Signing up with a phone from the old base marks that client as
+  registered, whichever code they chose.
 - A phone or email that is already in use returns `409` with `error.code = CONTACT_ALREADY_REGISTERED`.
 
 Response `201`: `TokenPair` plus the assigned `client_code`.
@@ -224,3 +246,9 @@ Telegram updates. Requires the `X-Telegram-Bot-Api-Secret-Token` header equal to
   code that only exists in issuances), stats, active tracks, archived tracks, issuances.
 - `GET /clients/by-track/:track_number` — the client who added the track.
 - `POST /clients/:id/reset-password` — sets and returns a new temporary password.
+- `POST /old-users/import` — `{ rows: [{ row, first_name, last_name, phone, code?, city? }] }`,
+  up to 500 rows per request. Upserts the old client base by phone and returns
+  `{ created, updated, skipped: [{ row, reason }], registered }`; clients who already
+  have an account with that phone are marked as registered.
+- `GET /old-users?status=all|registered|pending&q=&page=&limit=` — the old base with
+  `registered_at` and the current `client_code`; `stats: { total, registered, pending }`.

@@ -57,6 +57,14 @@ export class RegisterClientDto {
   @Min(CLIENT_CODE_MIN, { message: "Личный код должен состоять из 5 цифр." })
   @Max(CLIENT_CODE_MAX, { message: "Личный код должен состоять из 5 цифр." })
   existing_code?: number;
+
+  /**
+   * The phone is in the old client base (see POST /client/auth/lookup):
+   * true keeps the old code, false or omitted assigns a new one.
+   */
+  @IsOptional()
+  @IsBoolean({ message: "invalid value" })
+  keep_old_code?: boolean;
 }
 
 export class TelegramInitDataDto {
