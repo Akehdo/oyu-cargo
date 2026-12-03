@@ -10,7 +10,7 @@ export type OldUserRow = {
   first_name: string;
   last_name: string;
   phone: string;
-  code?: number;
+  code: number;
   city?: string;
 };
 
@@ -140,14 +140,15 @@ export function parseOldUsers(sheet: string[][]): ParsedOldUsers {
 
     if (!normalizeOldPhone(phoneText)) return skip("неверный номер телефона");
     if (!firstName && !lastName) return skip("нет имени");
-    if (codeText && !/^\d{5}$/.test(codeText)) return skip(`код «${codeText.slice(0, 20)}» — не 5 цифр`);
+    if (!codeText) return skip("нет кода");
+    if (!/^\d{5}$/.test(codeText)) return skip(`код «${codeText.slice(0, 20)}» — не 5 цифр`);
 
     result.rows.push({
       row: rowNumber,
       first_name: firstName,
       last_name: lastName,
       phone: phoneText.replace(/[^\d+]/g, ""),
-      ...(codeText && { code: Number(codeText) }),
+      code: Number(codeText),
       ...(city && { city }),
     });
   });

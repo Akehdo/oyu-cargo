@@ -179,7 +179,7 @@ export function OldUsersPage(): JSX.Element {
               <code className="track-import-sample">
                 {file.rows
                   .slice(0, 3)
-                  .map((row) => `${row.code ?? "без кода"} · ${row.first_name} ${row.last_name} · ${row.phone}`)
+                  .map((row) => `${row.code} · ${row.first_name} ${row.last_name} · ${row.phone}`)
                   .join("\n")}
                 {file.skipped.length > 0 &&
                   `\n\nПропустим:\n${file.skipped

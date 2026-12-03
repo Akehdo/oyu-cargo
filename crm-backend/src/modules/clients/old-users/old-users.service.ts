@@ -54,27 +54,25 @@ export class OldUsersService {
             skip("номер повторяется в файле");
             continue;
           }
-          if (row.code !== undefined && codes.has(row.code)) {
+          if (codes.has(row.code)) {
             skip(`код ${row.code} повторяется в файле`);
             continue;
           }
 
-          if (row.code !== undefined) {
-            const holder = await tx.oldUser.findUnique({
-              select: { phone: true },
-              where: { code: row.code },
-            });
-            if (holder && holder.phone !== phone) {
-              skip(`код ${row.code} уже записан за другим номером`);
-              continue;
-            }
+          const holder = await tx.oldUser.findUnique({
+            select: { phone: true },
+            where: { code: row.code },
+          });
+          if (holder && holder.phone !== phone) {
+            skip(`код ${row.code} уже записан за другим номером`);
+            continue;
           }
 
           phones.add(phone);
-          if (row.code !== undefined) codes.add(row.code);
+          codes.add(row.code);
           const data = {
             city: row.city?.trim() || null,
-            code: row.code ?? null,
+            code: row.code,
             firstName,
             lastName,
           };

@@ -246,8 +246,9 @@ Telegram updates. Requires the `X-Telegram-Bot-Api-Secret-Token` header equal to
   code that only exists in issuances), stats, active tracks, archived tracks, issuances.
 - `GET /clients/by-track/:track_number` — the client who added the track.
 - `POST /clients/:id/reset-password` — sets and returns a new temporary password.
-- `POST /old-users/import` — `{ rows: [{ row, first_name, last_name, phone, code?, city? }] }`,
-  up to 500 rows per request. Upserts the old client base by phone and returns
+- `POST /old-users/import` — `{ rows: [{ row, first_name, last_name, phone, code, city? }] }`,
+  up to 500 rows per request; `code` (5 digits) is required, the admin panel leaves
+  rows without a code out of the upload. Upserts the old client base by phone and returns
   `{ created, updated, skipped: [{ row, reason }], registered }`; clients who already
   have an account with that phone are marked as registered.
 - `GET /old-users?status=all|registered|pending&q=&page=&limit=` — the old base with

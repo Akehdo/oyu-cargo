@@ -23,10 +23,10 @@ test("the old base export without a header: №, имя, фамилия, тел�
   assert.deepEqual(parsed.rows, [
     { row: 2, first_name: "Арман", last_name: "Тестов", phone: "87015550102", code: 54321, city: "Кокшетау" },
     { row: 3, first_name: "Дана", last_name: "Пример", phone: "87015550103", code: 54322, city: "Актобе" },
-    { row: 4, first_name: "Без", last_name: "Кода", phone: "+77010000001", city: "Kokshetau" },
   ]);
   assert.deepEqual(parsed.skipped, [
     { row: 1, reason: "код «Это админ» — не 5 цифр" },
+    { row: 4, reason: "нет кода" },
     { row: 5, reason: "неверный номер телефона" },
   ]);
 });

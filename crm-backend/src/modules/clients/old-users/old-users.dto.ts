@@ -42,12 +42,12 @@ export class OldUserRowDto {
   @MaxLength(40, { message: "invalid value" })
   phone!: string;
 
-  @IsOptional()
+  /** Rows without a code are not kept: the client gets a new code at signup. */
   @Type(() => Number)
   @IsInt({ message: "Личный код должен состоять из 5 цифр." })
   @Min(CLIENT_CODE_MIN, { message: "Личный код должен состоять из 5 цифр." })
   @Max(CLIENT_CODE_MAX, { message: "Личный код должен состоять из 5 цифр." })
-  code?: number;
+  code!: number;
 
   @IsOptional()
   @Transform(trim)

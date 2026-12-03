@@ -143,17 +143,15 @@ describe("OldUsersService.import", () => {
       { city: "Кокшетау", code: 54321, first_name: "Арман", last_name: "Тестов", phone: "87015550102", row: 2 },
       { city: "Кокшетау", code: 54323, first_name: "Гульнар", last_name: "Образцова", phone: "87015550104", row: 4 },
       { code: 54321, first_name: "Дубль", last_name: "", phone: "87010000000", row: 5 },
-      { first_name: "Без", last_name: "Кода", phone: "87010000001", row: 6 },
-      { first_name: "Нет", last_name: "Номера", phone: "123", row: 7 },
+      { code: 54329, first_name: "Нет", last_name: "Номера", phone: "123", row: 7 },
     ]);
 
     assert.deepEqual(writes, [
       "create +77015550102 54321",
       "update 54323",
-      "create +77010000001 null",
     ]);
     assert.deepEqual(result, {
-      created: 2,
+      created: 1,
       registered: 1,
       skipped: [
         { reason: "код 54321 повторяется в файле", row: 5 },
