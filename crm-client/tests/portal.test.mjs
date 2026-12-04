@@ -83,13 +83,17 @@ test("the warehouse address carries the client's code and Latin name, ready to p
   await mount(h(MeProvider, null, h(AddressPage)));
   const copyAll = tree.root.findByProps({ label: "Скопировать всё" }).props.text;
   assert.equal(copyAll, [
-    "霞霞花OYU11564",
-    "18057977986",
-    "浙江省 金华市 义乌市",
-    "物华路39号哈萨克物流公司 入库号霞霞花(OYU11564_Ayan_KOKSHETAU+CENTRALNIY)",
+    "收货人：霞霞花OYU11564",
+    "手机号码：18057977986",
+    "所在地区：浙江省 金华市 义乌市",
+    "详细地址：物华路39号哈萨克物流公司 入库号霞霞花(OYU11564_Ayan_KOKSHETAU+CENTRALNIY)",
   ].join("\n"));
   const lines = tree.root.findAll((node) => node.type === "button" && typeof node.props.title === "string" && node.props.title.startsWith("Скопировать: "));
   assert.equal(lines.length, 4);
+  // One line is copied without its label, to paste straight into that field.
+  const single = (label) => tree.root.findAll((node) => node.props.title === `Скопировать: ${label}` && node.props.text !== undefined)[0].props.text;
+  assert.equal(single("Получатель"), "霞霞花OYU11564");
+  assert.equal(single("Адрес"), "物华路39号哈萨克物流公司 入库号霞霞花(OYU11564_Ayan_KOKSHETAU+CENTRALNIY)");
 });
 
 test("names are written in Latin for the warehouse label", () => {

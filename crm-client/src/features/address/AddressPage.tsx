@@ -1,5 +1,11 @@
 import { CircleAlert, Lightbulb, Warehouse } from "lucide-react";
-import { hasConfirmedWarehouse, support, warehouse, warehouseLinesFor } from "../../config/content";
+import {
+  hasConfirmedWarehouse,
+  support,
+  warehouse,
+  warehouseCopyText,
+  warehouseLinesFor,
+} from "../../config/content";
 import { CopyButton } from "../../shared/components/CopyButton";
 import { ErrorState, Spinner } from "../../shared/components/States";
 import { useMe } from "../me/MeContext";
@@ -29,8 +35,7 @@ export function AddressPage(): JSX.Element {
 
   const code = String(me.code);
   const lines = warehouseLinesFor(me);
-  // Values only, one per line: Taobao/Pinduoduo "smart fill" parses this best.
-  const allText = lines.map((line) => line.value).join("\n");
+  const allText = warehouseCopyText(lines);
 
   return (
     <div className="page address-page">

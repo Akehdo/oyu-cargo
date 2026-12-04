@@ -104,11 +104,11 @@ export const warehouse = {
     },
   ] satisfies WarehouseLine[],
   warning:
-    "Обязательно укажите свой код в имени получателя и в адресе — без кода посылку невозможно найти.",
+    "После вставки проверьте, что код OYU и имя есть в получателе и в адресе. Если приложение их убрало — скопируйте эти строки отдельными кнопками и вставьте в поля вручную. Без кода посылку невозможно найти.",
   pasteHints: [
     {
       app: "Taobao",
-      text: "Мой Taobao → Настройки → Адреса доставки → Добавить. Нажмите «Скопировать всё» и вставьте текст в поле «智能填写» (умное заполнение) — поля заполнятся сами.",
+      text: "Мой Taobao → Настройки → Адреса доставки → Добавить. Нажмите «Скопировать всё» и вставьте текст в поле «智能填写» (умное заполнение), затем проверьте поля «收货人» и «详细地址».",
     },
     {
       app: "1688",
@@ -116,7 +116,7 @@ export const warehouse = {
     },
     {
       app: "Pinduoduo",
-      text: "个人中心 → 收货地址 → 添加收货地址. Вставьте адрес целиком в поле «粘贴地址» или заполните поля по одной строке.",
+      text: "个人中心 → 收货地址 → 添加收货地址. Вставьте адрес целиком в поле «粘贴地址» и проверьте поля, или заполните их по одной строке.",
     },
   ],
 };
@@ -155,6 +155,16 @@ export function latinName(name: string): string {
     return char !== lower && mapped ? mapped[0].toUpperCase() + mapped.slice(1) : mapped;
   }).join("");
   return latin.replace(/[^A-Za-z0-9 -]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+}
+
+/**
+ * "Скопировать всё": every line with its Chinese field name, the way Taobao
+ * itself shares an address ("收货人：…"). Smart fill then takes the whole
+ * recipient and address; without the labels it may keep only the Chinese
+ * part and drop the OYU code and the name.
+ */
+export function warehouseCopyText(lines: WarehouseLine[]): string {
+  return lines.map((line) => (line.hint ? `${line.hint}：${line.value}` : line.value)).join("\n");
 }
 
 /** Warehouse lines with this client's code and name filled in. */
