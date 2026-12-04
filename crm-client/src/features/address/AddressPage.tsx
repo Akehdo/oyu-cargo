@@ -1,12 +1,8 @@
 import { CircleAlert, Lightbulb, Warehouse } from "lucide-react";
-import { hasConfirmedWarehouse, support, warehouse } from "../../config/content";
+import { hasConfirmedWarehouse, support, warehouse, warehouseLinesFor } from "../../config/content";
 import { CopyButton } from "../../shared/components/CopyButton";
 import { ErrorState, Spinner } from "../../shared/components/States";
 import { useMe } from "../me/MeContext";
-
-function fillCode(template: string, code: string): string {
-  return template.split("{code}").join(code);
-}
 
 export function AddressPage(): JSX.Element {
   const { me, loading, error, reload } = useMe();
@@ -32,10 +28,7 @@ export function AddressPage(): JSX.Element {
   }
 
   const code = String(me.code);
-  const lines = warehouse.lines.map((line) => ({
-    ...line,
-    value: fillCode(line.value, code),
-  }));
+  const lines = warehouseLinesFor(me);
   // Values only, one per line: Taobao/Pinduoduo "smart fill" parses this best.
   const allText = lines.map((line) => line.value).join("\n");
 

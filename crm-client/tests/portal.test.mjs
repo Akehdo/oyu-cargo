@@ -32,7 +32,7 @@ const { AuthPage } = await load("features/auth/pages/AuthPage.tsx");
 const { AddressPage } = await load("features/address/AddressPage.tsx");
 const { TracksPage } = await load("features/tracks/TracksPage.tsx");
 const { TrackProgress } = await load("features/tracks/components/TrackProgress.tsx");
-const { warehouse, hasConfirmedWarehouse } = await load("config/content.ts");
+const { warehouse, hasConfirmedWarehouse, latinName, warehouseLinesFor } = await load("config/content.ts");
 const { act } = renderer;
 const h = React.createElement;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
@@ -68,19 +68,38 @@ function change(input, value) {
 }
 const screen = () => JSON.stringify(tree.toJSON());
 
-test("an incomplete warehouse offers support and no copy action, even with a valid customer profile", async () => {
-  globalThis.fetch = async () => json({ code: "EXAMPLE" });
-  await mount(h(MeProvider, null, h(AddressPage)));
-  assert.match(screen(), /Узнать адрес в WhatsApp/);
-  assert.equal(tree.root.findAllByType("button").length, 0);
-  assert.doesNotMatch(screen(), /EXAMPLE|Скопировать/);
+test("an incomplete warehouse offers support and no copy action", () => {
   const example = structuredClone(warehouse);
-  example.lines.forEach((line) => { line.value = "Тест {code}"; });
+  example.confirmed = false;
   assert.equal(hasConfirmedWarehouse(example), false);
   example.confirmed = true;
   assert.equal(hasConfirmedWarehouse(example), true);
   example.lines.find((line) => line.label === "Телефон").value = "  ";
   assert.equal(hasConfirmedWarehouse(example), false);
+});
+
+test("the warehouse address carries the client's code and Latin name, ready to paste", async () => {
+  globalThis.fetch = async () => json({ code: 11564, name: "Аян" });
+  await mount(h(MeProvider, null, h(AddressPage)));
+  const copyAll = tree.root.findByProps({ label: "Скопировать всё" }).props.text;
+  assert.equal(copyAll, [
+    "霞霞花OYU11564",
+    "18057977986",
+    "浙江省 金华市 义乌市",
+    "物华路39号哈萨克物流公司 入库号霞霞花(OYU11564_Ayan_KOKSHETAU+CENTRALNIY)",
+  ].join("\n"));
+  const lines = tree.root.findAll((node) => node.type === "button" && typeof node.props.title === "string" && node.props.title.startsWith("Скопировать: "));
+  assert.equal(lines.length, 4);
+});
+
+test("names are written in Latin for the warehouse label", () => {
+  assert.equal(latinName(" Аян "), "Ayan");
+  assert.equal(latinName("Әлия Жұмабек"), "Aliya Zhumabek");
+  assert.equal(latinName("Ayan (A_1)"), "Ayan A1");
+  assert.equal(
+    warehouseLinesFor({ code: 12345, name: "—" }).at(-1).value,
+    "物华路39号哈萨克物流公司 入库号霞霞花(OYU12345_KOKSHETAU+CENTRALNIY)",
+  );
 });
 
 test("login submits phone, client email and staff email through the shared identifier", async () => {

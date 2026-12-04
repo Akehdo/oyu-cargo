@@ -83,28 +83,25 @@ export type WarehouseLine = {
   label: string;
   /** Как поле называется в китайских приложениях. */
   hint?: string;
-  /** Значение. Токен `{code}` заменяется на личный код клиента. */
+  /**
+   * Значение. `{code}` заменяется на личный код клиента, `{name}` — на его имя
+   * латиницей (Аян → Ayan).
+   */
   value: string;
 };
 
 export const warehouse = {
   title: "Адрес склада в Китае",
-  // После сверки реквизитов заполните все пять строк и подтвердите адрес.
-  confirmed: false,
+  confirmed: true,
   lines: [
-    { label: "Получатель", hint: "收货人", value: "" },
-    { label: "Телефон", hint: "手机号码", value: "" },
-    {
-      label: "Регион",
-      hint: "所在地区",
-      value: "",
-    },
+    { label: "Получатель", hint: "收货人", value: "霞霞花OYU{code}" },
+    { label: "Телефон", hint: "手机号码", value: "18057977986" },
+    { label: "Регион", hint: "所在地区", value: "浙江省 金华市 义乌市" },
     {
       label: "Адрес",
       hint: "详细地址",
-      value: "",
+      value: "物华路39号哈萨克物流公司 入库号霞霞花(OYU{code}_{name}_KOKSHETAU+CENTRALNIY)",
     },
-    { label: "Индекс", hint: "邮编", value: "" },
   ] satisfies WarehouseLine[],
   warning:
     "Обязательно укажите свой код в имени получателя и в адресе — без кода посылку невозможно найти.",
@@ -124,14 +121,54 @@ export const warehouse = {
   ],
 };
 
+const WAREHOUSE_LABELS = ["Получатель", "Телефон", "Регион", "Адрес"];
+
 export function hasConfirmedWarehouse(address = warehouse): boolean {
   return address.confirmed &&
-    ["Получатель", "Телефон", "Регион", "Адрес", "Индекс"].every((label) =>
+    WAREHOUSE_LABELS.every((label) =>
       address.lines.some((line) => line.label === label && line.value.trim() !== ""),
     ) &&
     ["Получатель", "Адрес"].every((label) =>
       address.lines.some((line) => line.label === label && line.value.includes("{code}")),
     );
+}
+
+const LATIN: Record<string, string> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z", и: "i",
+  й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t",
+  у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y", ь: "",
+  э: "e", ю: "yu", я: "ya",
+  ә: "a", ғ: "g", қ: "q", ң: "n", ө: "o", ұ: "u", ү: "u", һ: "h", і: "i",
+};
+
+/**
+ * The client's name for the warehouse label: Latin letters only, so the Chinese
+ * staff can read it (Аян → Ayan, Әлия → Aliya). Brackets and underscores would
+ * break the "(OYU code_name_city)" pattern, so only letters, digits, spaces and
+ * hyphens are kept.
+ */
+export function latinName(name: string): string {
+  const latin = Array.from(name.trim(), (char) => {
+    const lower = char.toLowerCase();
+    const mapped = LATIN[lower];
+    if (mapped === undefined) return char;
+    return char !== lower && mapped ? mapped[0].toUpperCase() + mapped.slice(1) : mapped;
+  }).join("");
+  return latin.replace(/[^A-Za-z0-9 -]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+}
+
+/** Warehouse lines with this client's code and name filled in. */
+export function warehouseLinesFor(
+  client: { code: number | string; name: string },
+  address = warehouse,
+): WarehouseLine[] {
+  const name = latinName(client.name);
+  return address.lines.map((line) => ({
+    ...line,
+    value: (name ? line.value : line.value.replace(/_\{name\}/g, ""))
+      .split("{code}").join(String(client.code))
+      .split("{name}").join(name),
+  }));
 }
 
 /* -------------------------------------------------------------------------- */
