@@ -1082,16 +1082,6 @@ textarea:focus {
   transition: width 400ms ease;
 }
 
-.loyalty-card h2 {
-  font-size: 22px;
-  font-weight: 900;
-}
-
-.loyalty-card.level-gold .card-icon {
-  background: rgb(255 196 0 / 0.16);
-  color: #f2b200;
-}
-
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1954,7 +1944,7 @@ textarea:focus {
     padding: 22px;
   }
 
-  /* ---- Home: code + loyalty side by side, stats and tariffs below ---- */
+  /* ---- Home: code card on top, stats and tariffs below ---- */
 
   .home-page {
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1966,18 +1956,12 @@ textarea:focus {
   }
 
   .home-page > .code-card {
-    grid-column: span 7;
     align-content: center;
     padding: 32px;
   }
 
   .home-page > .code-card .code-value {
     font-size: 84px;
-  }
-
-  .home-page > .loyalty-card {
-    grid-column: span 5;
-    align-content: center;
   }
 
   .stats-grid {

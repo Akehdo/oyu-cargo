@@ -1,4 +1,4 @@
-import { Award, Clock, Crown, Package, Truck } from "lucide-react";
+import { Clock, Package, Truck } from "lucide-react";
 import { useEffect } from "react";
 import { tariffs } from "../../config/content";
 import type { ClientMe } from "../../shared/api/types";
@@ -38,51 +38,9 @@ export function HomePage(): JSX.Element {
       </section>
 
       <TelegramPromo />
-      <LoyaltyCard me={me} />
       <StatsCard me={me} />
       <TariffsCard />
     </div>
-  );
-}
-
-function LoyaltyCard({ me }: { me: ClientMe }): JSX.Element {
-  const { loyalty, stats } = me;
-  const progress = Math.min(Math.max(loyalty.progress_percent, 0), 100);
-  const isTop = !loyalty.next_level_label;
-  const remaining =
-    loyalty.next_level_weight_kg !== null
-      ? Math.max(loyalty.next_level_weight_kg - stats.issued_weight_kg, 0)
-      : 0;
-
-  return (
-    <section className={`card loyalty-card level-${loyalty.level}`}>
-      <div className="card-title">
-        <span className="card-icon">{isTop ? <Crown size={20} /> : <Award size={20} />}</span>
-        <div>
-          <span className="muted small">Уровень лояльности</span>
-          <h2>{loyalty.label}</h2>
-        </div>
-      </div>
-
-      <div
-        className="progress"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={isTop ? 100 : progress}
-      >
-        <span style={{ width: `${isTop ? 100 : progress}%` }} />
-      </div>
-
-      <p className="muted small">
-        {isTop
-          ? "У вас максимальный уровень. Спасибо, что вы с нами!"
-          : `До уровня «${loyalty.next_level_label}» осталось ${formatWeight(remaining)}` +
-            (loyalty.next_level_weight_kg !== null
-              ? ` (нужно ${formatWeight(loyalty.next_level_weight_kg)}, у вас ${formatWeight(stats.issued_weight_kg)})`
-              : "")}
-      </p>
-    </section>
   );
 }
 

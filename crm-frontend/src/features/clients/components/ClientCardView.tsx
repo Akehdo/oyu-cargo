@@ -31,7 +31,7 @@ export function ClientCardView({
   onResetPassword,
 }: ClientCardViewProps): JSX.Element {
   const [showArchive, setShowArchive] = useState(false);
-  const { client, stats, loyalty } = card;
+  const { client, stats } = card;
 
   return (
     <section className="client-card" aria-label={`Клиент ${card.code}`}>
@@ -52,10 +52,6 @@ export function ClientCardView({
                 <div>
                   <dt>Зарегистрирован</dt>
                   <dd>{formatDate(client.created_at)}</dd>
-                </div>
-                <div>
-                  <dt>Уровень</dt>
-                  <dd>{loyalty.label}</dd>
                 </div>
                 <div>
                   <dt>Код</dt>
